@@ -1,0 +1,11 @@
+{
+  "folders": [
+    { "name": "mobile (Expo app)", "path": "mobile" },
+    { "name": "backend (API)", "path": "backend" }
+  ],
+  "settings": {
+    "typescript.tsdk": "mobile/node_modules/typescript/lib",
+    "editor.formatOnSave": true,
+    "files.exclude": { "**/node_modules": true, "**/.expo": true }
+  }
+}

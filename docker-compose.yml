@@ -1,0 +1,12 @@
+# Local PostgreSQL for development:  docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: skilllink
+    ports: ["5432:5432"]
+    volumes: ["skilllink-db:/var/lib/postgresql/data"]
+volumes:
+  skilllink-db:

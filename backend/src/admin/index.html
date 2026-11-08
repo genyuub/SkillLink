@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SkillLink Admin</title>
+<style nonce="__NONCE__">
+  :root { --bg:#f4f8f5; --card:#fff; --ink:#14291f; --muted:#5b7166; --line:#dbe6df; --brand:#1B5E3C; --brand2:#2D7A56; --dark:#0A2E1A; --bad:#b3261e; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--dark); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; flex:1; }
+  header small { color:#9fd6b6; }
+  main { max-width:980px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; min-width:180px; }
+  input, select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input.wide { width:100%; }
+  button { font:inherit; font-weight:600; padding:10px 16px; border-radius:10px; border:0; cursor:pointer; background:var(--brand); color:#fff; }
+  button:hover { background:var(--brand2); }
+  button.ghost { background:#e8f1ec; color:var(--brand); }
+  button.bad { background:#fbe9e7; color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tabs button { background:#e8f1ec; color:var(--brand); }
+  .tabs button.on { background:var(--brand); color:#fff; }
+  h2 { margin:0 0 4px; font-size:18px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:13px; font-weight:700; background:#e8f1ec; color:var(--brand); }
+  .badge.pending { background:#fff3d6; color:var(--warn); }
+  .badge.rejected, .badge.declined { background:#fbe9e7; color:var(--bad); }
+  .docs { margin:10px 0; display:flex; gap:8px; flex-wrap:wrap; }
+  .none { color:var(--bad); font-weight:600; font-size:14px; }
+  .kv { display:grid; grid-template-columns:130px 1fr; gap:2px 12px; margin:8px 0; font-size:15px; }
+  .kv span:nth-child(odd) { color:var(--muted); }
+  .actions { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--dark); color:#fff; padding:12px 18px; border-radius:12px; max-width:90vw; display:none; z-index:5; }
+  #toast.err { background:var(--bad); }
+  .empty { text-align:center; color:var(--muted); padding:36px 10px; }
+  .mt { margin-top:10px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SkillLink Admin <small>— employer verification &amp; recruitment review</small></h1>
+  <button id="signout" class="ghost hidden">Sign out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Admin key</h2>
+    <p class="muted">Paste the <code>ADMIN_API_KEY</code> from the server's <code>.env</code>. It is kept only in this browser tab and is cleared when you sign out or close the tab.</p>
+    <div class="row">
+      <input id="key" class="grow" type="password" placeholder="Admin key" autocomplete="off">
+      <button id="enter">Sign in</button>
+    </div>
+    <p id="httpwarn" class="none hidden">This page is not using https. Only type the key on a trusted network (localhost or your own Wi-Fi).</p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="tabs">
+      <button id="tab-emp" class="on">Employers</button>
+      <button id="tab-rec">Recruitment requests</button>
+    </div>
+    <div class="card row">
+      <label for="status" class="muted">Show</label>
+      <select id="status"></select>
+      <button id="reload" class="ghost">Refresh</button>
+      <span id="count" class="muted"></span>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script nonce="__NONCE__">
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var key = sessionStorage.getItem("skilllink-admin-key") || "";
+  var tab = "employers";
+
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === "class") n.className = props[k];
+      else if (k === "text") n.textContent = props[k];
+      else if (k === "onclick") n.addEventListener("click", props[k]);
+      else n.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  var toastTimer;
+  function toast(msg, isErr) {
+    var t = $("toast"); t.textContent = msg; t.className = isErr ? "err" : ""; t.style.display = "block";
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = "none"; }, isErr ? 6000 : 3500);
+  }
+  function api(method, path, body) {
+    return fetch(path, {
+      method: method,
+      headers: Object.assign({ "x-admin-key": key, Accept: "application/json" }, body ? { "Content-Type": "application/json" } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (!res.ok) {
+          var e = new Error(res.status === 401 ? "Wrong admin key." : res.status === 503 ? "The admin API is switched off: set ADMIN_API_KEY in the server's .env and restart it." : res.status === 429 ? "Too many requests. Wait a minute and try again." : (json.message || "Request failed (" + res.status + ")."));
+          e.status = res.status; throw e;
+        }
+        return json;
+      });
+    }, function () { throw new Error("Can't reach the server."); });
+  }
+
+  var EMP_STATUSES = [["pending", "Pending verification"], ["verified", "Verified"], ["rejected", "Rejected"], ["unsubmitted", "Not submitted yet"]];
+  var REC_STATUSES = ["Pending Review", "Under Review", "Approved - Payment Required", "Declined", "Payment Processing", "Payment Failed", "Recruitment In Progress"];
+
+  function fillStatus() {
+    var s = $("status"); s.textContent = "";
+    if (tab === "employers") EMP_STATUSES.forEach(function (p) { s.appendChild(el("option", { value: p[0], text: p[1] })); });
+    else REC_STATUSES.forEach(function (p) { s.appendChild(el("option", { value: p, text: p })); });
+  }
+  function kv(pairs) {
+    var g = el("div", { class: "kv" });
+    pairs.forEach(function (p) { if (p[1]) { g.appendChild(el("span", { text: p[0] })); g.appendChild(el("span", { text: String(p[1]) })); } });
+    return g;
+  }
+  function openDoc(id) {
+    var w = window.open("about:blank", "_blank"); // opened first so the popup blocker allows it
+    api("GET", "/api/admin/documents/" + encodeURIComponent(id) + "/link").then(function (r) {
+      if (w) w.location.href = r.url; else toast("Allow pop-ups for this page, then click again.", true);
+    }).catch(function (e) { if (w) w.close(); toast(e.message, true); });
+  }
+  function decide(btns, run, okMsg) {
+    btns.forEach(function (b) { b.disabled = true; });
+    run().then(function () { toast(okMsg); load(); }).catch(function (e) { toast(e.message, true); btns.forEach(function (b) { b.disabled = false; }); });
+  }
+
+  function employerCard(e) {
+    var note = el("input", { class: "wide", placeholder: "Note shown to the employer (optional)", maxlength: "500" });
+    var docs = el("div", { class: "docs" });
+    if (!e.documents || !e.documents.length) docs.appendChild(el("span", { class: "none", text: "No verification document uploaded" }));
+    (e.documents || []).forEach(function (d) { docs.appendChild(el("button", { class: "ghost", text: "View: " + d.name + " (" + d.type.replace(/_/g, " ") + ")", onclick: function () { openDoc(d.id); } })); });
+    var card = el("div", { class: "card" }, [
+      el("div", { class: "row" }, [el("h2", { class: "grow", text: e.company || "(no company name)" }), el("span", { class: "badge " + e.verification_status, text: e.verification_status })]),
+      kv([["Contact", ((e.first_name || "") + " " + (e.last_name || "")).trim()], ["Email", e.email], ["Address", e.company_address], ["Website", e.company_website], ["Industry", e.industry], ["User id", e.user_id]]),
+      docs
+    ]);
+    if (e.verification_status === "pending") {
+      var approve = el("button", { text: "Approve" }), reject = el("button", { class: "bad", text: "Reject" });
+      approve.addEventListener("click", function () { decide([approve, reject], function () { return api("POST", "/api/admin/employers/" + encodeURIComponent(e.user_id) + "/verify", { approved: true, note: note.value }); }, "Verified " + e.company); });
+      reject.addEventListener("click", function () { decide([approve, reject], function () { return api("POST", "/api/admin/employers/" + encodeURIComponent(e.user_id) + "/verify", { approved: false, note: note.value }); }, "Rejected " + e.company); });
+      card.appendChild(el("div", { class: "actions" }, [note, el("div", { class: "row mt" }, [approve, reject])]));
+    }
+    return card;
+  }
+  function requestCard(r) {
+    var note = el("input", { class: "wide", placeholder: "Note shown to the employer (optional)", maxlength: "500" });
+    var skills = Array.isArray(r.required_skills) ? r.required_skills.join(", ") : "";
+    var card = el("div", { class: "card" }, [
+      el("div", { class: "row" }, [el("h2", { class: "grow", text: (r.job_position || "Request") + " — " + (r.company || "") }), el("span", { class: "badge " + (/declined|failed/i.test(r.status) ? "declined" : /pending|review/i.test(r.status) ? "pending" : ""), text: r.status })]),
+      kv([["Candidates", r.candidates_needed], ["Fee", r.commission_amount ? "PHP " + r.commission_amount : ""], ["Skills", skills], ["Course", r.preferred_course], ["Year level", r.preferred_year_level], ["Requirements", r.requirements], ["Submitted", r.created_at ? new Date(r.created_at).toLocaleString() : ""], ["Request id", r.id]])
+    ]);
+    if (r.status === "Pending Review" || r.status === "Under Review") {
+      var approve = el("button", { text: "Approve (employer can pay)" }), decline = el("button", { class: "bad", text: "Decline" });
+      approve.addEventListener("click", function () { decide([approve, decline], function () { return api("POST", "/api/admin/recruitment-requests/" + encodeURIComponent(r.id) + "/decision", { approve: true, note: note.value }); }, "Approved request"); });
+      decline.addEventListener("click", function () { decide([approve, decline], function () { return api("POST", "/api/admin/recruitment-requests/" + encodeURIComponent(r.id) + "/decision", { approve: false, note: note.value }); }, "Declined request"); });
+      card.appendChild(el("div", { class: "actions" }, [note, el("div", { class: "row mt" }, [approve, decline])]));
+    }
+    return card;
+  }
+
+  function load() {
+    var list = $("list"); list.textContent = ""; $("count").textContent = "Loading…";
+    var s = encodeURIComponent($("status").value);
+    var call = tab === "employers" ? api("GET", "/api/admin/employers?status=" + s) : api("GET", "/api/admin/recruitment-requests?status=" + s);
+    call.then(function (json) {
+      var rows = tab === "employers" ? json.employers : json.requests;
+      $("count").textContent = rows.length + (rows.length === 1 ? " item" : " items");
+      if (!rows.length) list.appendChild(el("div", { class: "empty", text: "Nothing here." }));
+      rows.forEach(function (r) { list.appendChild(tab === "employers" ? employerCard(r) : requestCard(r)); });
+    }).catch(function (e) {
+      $("count").textContent = "";
+      if (e.status === 401) signOut(); 
+      toast(e.message, true);
+    });
+  }
+  function show(signedIn) {
+    $("login").classList.toggle("hidden", signedIn); $("app").classList.toggle("hidden", !signedIn); $("signout").classList.toggle("hidden", !signedIn);
+  }
+  function signOut() { key = ""; sessionStorage.removeItem("skilllink-admin-key"); $("key").value = ""; show(false); }
+  function setTab(t) {
+    tab = t; $("tab-emp").className = t === "employers" ? "on" : ""; $("tab-rec").className = t === "requests" ? "on" : "";
+    fillStatus(); load();
+  }
+
+  $("enter").addEventListener("click", function () {
+    key = $("key").value.trim(); if (!key) return toast("Enter the admin key.", true);
+    // Verify the key with a harmless read before showing the dashboard.
+    api("GET", "/api/admin/employers?status=pending").then(function () { sessionStorage.setItem("skilllink-admin-key", key); show(true); setTab("employers"); })
+      .catch(function (e) { key = ""; toast(e.message, true); });
+  });
+  $("key").addEventListener("keydown", function (ev) { if (ev.key === "Enter") $("enter").click(); });
+  $("signout").addEventListener("click", signOut);
+  $("reload").addEventListener("click", load);
+  $("status").addEventListener("change", load);
+  $("tab-emp").addEventListener("click", function () { setTab("employers"); });
+  $("tab-rec").addEventListener("click", function () { setTab("requests"); });
+  if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") $("httpwarn").classList.remove("hidden");
+
+  if (key) { show(true); setTab("employers"); }
+})();
+</script>
+</body>
+</html>

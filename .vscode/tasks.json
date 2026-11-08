@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Database: start (Docker)", "type": "shell", "command": "docker compose up -d", "problemMatcher": [] },
+    { "label": "Backend: install + migrate", "type": "shell", "command": "npm install && npm run migrate", "options": { "cwd": "${workspaceFolder}/backend" }, "problemMatcher": [] },
+    { "label": "Backend: dev server", "type": "shell", "command": "npm run dev", "options": { "cwd": "${workspaceFolder}/backend" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "Mobile: install", "type": "shell", "command": "npm install && npx expo install --fix", "options": { "cwd": "${workspaceFolder}/mobile" }, "problemMatcher": [] },
+    { "label": "Mobile: start Expo", "type": "shell", "command": "npx expo start", "options": { "cwd": "${workspaceFolder}/mobile" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "Mobile: type-check", "type": "shell", "command": "npm run typecheck", "options": { "cwd": "${workspaceFolder}/mobile" }, "problemMatcher": ["$tsc"] }
+  ]
+}
