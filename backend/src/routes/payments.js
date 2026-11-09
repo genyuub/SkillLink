@@ -164,10 +164,16 @@ router.post("/payments/:id/refund", authenticate, requireRole("employer"), async
 
 // ── Provider webhook (no auth; verified by signature) ────────────────────
 webhookRouter.post("/payments/webhook", async (req, res) => {
-  if (!paymentService.isConfigured() || !paymentService.verifyWebhook(req.rawBody, req.headers["paymongo-signature"])) {
+  const received = req.headers[paymentService.webhookHeader];
+  const configured = paymentService.isConfigured();
+  if (!configured || !paymentService.verifyWebhook(req.rawBody, received)) {
+    // Facts only, never the token itself.
+    const expected = paymentService.webhookSecret ?? "";
+    console.warn(`[payments] webhook rejected: provider=${paymentService.provider} configured=${configured} headerPresent=${Boolean(received)} receivedLength=${received?.length ?? 0} expectedLength=${expected.length} endsMatch=${Boolean(received) && String(received).slice(-4) === expected.slice(-4)}`);
     throw new HttpError(401, "Invalid webhook signature.");
   }
-  const event = paymentService.parseWebhook(req.body);
+
+    const event = paymentService.parseWebhook(req.body);
   if (event?.providerTransactionId) await applyPaymentResult(event.providerTransactionId, event.status, event.paidAt);
   res.json({ received: true });
 });
