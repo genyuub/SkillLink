@@ -3,13 +3,20 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "autoIncrement": true,
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_PROFILE": "device" }
+      "env": {
+        "EXPO_PUBLIC_API_PROFILE": "production",
+        "EXPO_PUBLIC_API_URL_PRODUCTION": "https://skilllink-eczp.onrender.com"
+      }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_PROFILE": "production" }
+      "env": {
+        "EXPO_PUBLIC_API_PROFILE": "production",
+        "EXPO_PUBLIC_API_URL_PRODUCTION": "https://skilllink-eczp.onrender.com"
+      }
     }
   }
 }

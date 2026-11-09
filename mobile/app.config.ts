@@ -45,7 +45,7 @@ const config: ExpoConfig = {
     ["expo-image-picker", { photosPermission: "SkillLink needs photo access so you can set a profile picture." }],
     ["expo-build-properties", { android: { usesCleartextTraffic: cleartext } }],
   ],
-  extra: { apiProfile: profile },
+    extra: { apiProfile: profile, eas: { projectId: "a520b70c-2c5f-49ae-97cb-b79183820cf9" } },
 };
 
 export default config;
