@@ -1,11 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FlatList, Pressable, TextInput, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
 import { api } from "@/api";
 import type { Job } from "@/api/types";
 import JobCard from "@/components/JobCard";
+import { JobsMap } from "@/components/JobsMap";
 import { Button, Card, Chip, EmptyState, Loading, Row, T } from "@/components/ui";
 import type { Props } from "@/navigation/types";
 import { useTheme } from "@/theme";
@@ -16,7 +16,6 @@ type Coords = { latitude: number; longitude: number };
 
 export default function NearbyJobs({ navigation }: Props<"NearbyJobs">) {
   const { c } = useTheme();
-  const map = useRef<MapView>(null);
   const [me, setMe] = useState<Coords | null>(null);
   const [center, setCenter] = useState<Coords | null>(null);
   const [denied, setDenied] = useState(false);
@@ -47,8 +46,6 @@ export default function NearbyJobs({ navigation }: Props<"NearbyJobs">) {
       .then((r) => { setJobs(r.jobs); setSelected(null); })
       .catch((e) => notify("Couldn't load jobs", (e as Error).message))
       .finally(() => setLoading(false));
-    const delta = Math.max(0.02, (radius / 111) * 2.2);
-    map.current?.animateToRegion({ ...center, latitudeDelta: delta, longitudeDelta: delta }, 400);
   }, [center, radius]);
 
   const searchPlace = async () => {
@@ -79,11 +76,9 @@ export default function NearbyJobs({ navigation }: Props<"NearbyJobs">) {
 
       {!center ? <Loading /> : view === "map" ? (
         <View style={{ flex: 1 }}>
-          <MapView ref={map} style={{ flex: 1 }} showsUserLocation initialRegion={{ ...center, latitudeDelta: 0.1, longitudeDelta: 0.1 }} onPress={() => setSelected(null)}>
-            {jobs.filter((j) => j.lat !== null && j.lng !== null).map((j) => (
-              <Marker key={j.id} coordinate={{ latitude: j.lat as number, longitude: j.lng as number }} title={j.title} description={j.company} pinColor="#1B5E3C" onPress={() => setSelected(j)} />
-            ))}
-          </MapView>
+          <JobsMap center={center} me={me} radiusKm={radius} jobs={jobs} selectedId={selected?.id ?? null}
+            onSelect={(id) => setSelected(id ? jobs.find((j) => j.id === id) ?? null : null)}
+            onUnavailable={() => notify("Map unavailable", "The map couldn't load. Check your internet connection, or use the list view.")} />
           {loading ? <View style={{ position: "absolute", top: 8, alignSelf: "center", backgroundColor: c.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 }}><T v="muted">Searching…</T></View> : null}
           {selected ? (
             <Card style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>
