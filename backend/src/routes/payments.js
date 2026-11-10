@@ -112,7 +112,7 @@ router.post("/payments/checkout", authenticate, requireRole("employer"), async (
       metadata: { payment_id: paymentId, employer_id: req.auth.sub, purpose },
     });
   } catch (e) {
-    console.error("PayMongo checkout failed:", e.message);
+    console.error(`[payments] ${paymentService.provider} checkout failed:`, e.message);
     throw new HttpError(502, "The payment provider could not start the checkout. Please try again.");
   }
   await tx(async (c) => {
@@ -157,7 +157,7 @@ router.get("/payments/:id", authenticate, requireRole("employer"), async (req, r
 });
 
 router.post("/payments/:id/refund", authenticate, requireRole("employer"), async (req, res) => {
-  const r = await query("UPDATE payments SET payment_status = 'Refund Requested' WHERE payment_id = $1 AND employer_id = $2 AND payment_status = 'Paid' RETURNING payment_id", [req.params.id, req.auth.sub]);
+  const r = await query("UPDATE payments SET payment_status = 'Refund Requested', refund_requested_at = NOW(), refund_decided_at = NULL, refund_admin_note = '' WHERE payment_id = $1 AND employer_id = $2 AND payment_status = 'Paid' RETURNING payment_id", [req.params.id, req.auth.sub]);
   if (!r.rowCount) throw new HttpError(409, "This payment is not eligible for a refund request.");
   res.json({ status: "Refund Requested" });
 });
@@ -172,8 +172,7 @@ webhookRouter.post("/payments/webhook", async (req, res) => {
     console.warn(`[payments] webhook rejected: provider=${paymentService.provider} configured=${configured} headerPresent=${Boolean(received)} receivedLength=${received?.length ?? 0} expectedLength=${expected.length} endsMatch=${Boolean(received) && String(received).slice(-4) === expected.slice(-4)}`);
     throw new HttpError(401, "Invalid webhook signature.");
   }
-
-    const event = paymentService.parseWebhook(req.body);
+  const event = paymentService.parseWebhook(req.body);
   if (event?.providerTransactionId) await applyPaymentResult(event.providerTransactionId, event.status, event.paidAt);
   res.json({ received: true });
 });

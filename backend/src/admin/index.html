@@ -40,6 +40,9 @@
   #toast.err { background:var(--bad); }
   .empty { text-align:center; color:var(--muted); padding:36px 10px; }
   .mt { margin-top:10px; }
+  .stars { color:#b7791f; letter-spacing:2px; font-size:18px; margin:6px 0 2px; }
+  .msg { white-space:pre-wrap; margin:6px 0 0; font-size:16px; }
+  .tabs { flex-wrap:wrap; }
   .hidden { display:none; }
 </style>
 </head>
@@ -63,6 +66,8 @@
     <div class="tabs">
       <button id="tab-emp" class="on">Employers</button>
       <button id="tab-rec">Recruitment requests</button>
+      <button id="tab-ref">Refunds</button>
+      <button id="tab-fb">Feedback</button>
     </div>
     <div class="card row">
       <label for="status" class="muted">Show</label>
@@ -71,6 +76,7 @@
       <span id="count" class="muted"></span>
     </div>
     <div id="list"></div>
+    <div id="older" class="hidden"><button id="olderBtn" class="ghost">Load older feedback</button></div>
   </section>
 </main>
 <div id="toast" role="status"></div>
@@ -117,11 +123,14 @@
   var EMP_STATUSES = [["pending", "Pending verification"], ["verified", "Verified"], ["rejected", "Rejected"], ["unsubmitted", "Not submitted yet"]];
   var REC_STATUSES = ["Pending Review", "Under Review", "Approved - Payment Required", "Declined", "Payment Processing", "Payment Failed", "Recruitment In Progress"];
 
+  var REF_STATUSES = [["requested", "Waiting for refund"], ["processing", "Processing"], ["refunded", "Refunded"], ["declined", "Declined"], ["all", "All"]];
+  var FB_FILTERS = [["all", "All feedback"], ["low", "Low ratings (1-2 stars)"], ["cat:Bug report", "Bug reports"], ["cat:Feature idea", "Feature ideas"], ["cat:Jobs", "Jobs"], ["cat:Payments", "Payments"], ["cat:General", "General"]];
   function fillStatus() {
     var s = $("status"); s.textContent = "";
-    if (tab === "employers") EMP_STATUSES.forEach(function (p) { s.appendChild(el("option", { value: p[0], text: p[1] })); });
-    else REC_STATUSES.forEach(function (p) { s.appendChild(el("option", { value: p, text: p })); });
+    var opts = tab === "employers" ? EMP_STATUSES : tab === "refunds" ? REF_STATUSES : tab === "feedback" ? FB_FILTERS : REC_STATUSES.map(function (x) { return [x, x]; });
+    opts.forEach(function (p) { s.appendChild(el("option", { value: p[0], text: p[1] })); });
   }
+  function fmt(d) { return d ? new Date(d).toLocaleString() : ""; }
   function kv(pairs) {
     var g = el("div", { class: "kv" });
     pairs.forEach(function (p) { if (p[1]) { g.appendChild(el("span", { text: p[0] })); g.appendChild(el("span", { text: String(p[1]) })); } });
@@ -172,18 +181,71 @@
     return card;
   }
 
-  function load() {
-    var list = $("list"); list.textContent = ""; $("count").textContent = "Loading…";
-    var s = encodeURIComponent($("status").value);
-    var call = tab === "employers" ? api("GET", "/api/admin/employers?status=" + s) : api("GET", "/api/admin/recruitment-requests?status=" + s);
-    call.then(function (json) {
-      var rows = tab === "employers" ? json.employers : json.requests;
+  function refundCard(r) {
+    var note = el("input", { class: "wide", placeholder: "Note (optional, kept with the decision)", maxlength: "500" });
+    var open = r.payment_status === "Refund Requested" || r.payment_status === "Refund Processing";
+    var what = r.purpose === "featured" ? "Featured job: " + (r.job_title || "job post") : r.job_position ? "Recruitment: " + r.job_position : "Recruitment service";
+    var status = r.payment_status === "Paid" && r.refund_decided_at ? "Declined" : r.payment_status;
+    var card = el("div", { class: "card" }, [
+      el("div", { class: "row" }, [el("h2", { class: "grow", text: r.company || ((r.first_name || "") + " " + (r.last_name || "")).trim() || "(employer)" }), el("span", { class: "badge " + (open ? "pending" : status === "Declined" ? "declined" : ""), text: status })]),
+      kv([["Employer", ((r.first_name || "") + " " + (r.last_name || "")).trim()], ["Email", r.email], ["Paid for", what], ["Amount", (r.currency || "PHP") + " " + r.amount], ["Method", r.payment_method], ["Paid on", fmt(r.paid_at)], ["Refund asked", fmt(r.refund_requested_at)], ["Decision on", fmt(r.refund_decided_at)], ["Admin note", r.refund_admin_note], ["Receipt", r.receipt_number], ["Payment id", r.payment_id], ["Provider ref", r.provider_transaction_id]])
+    ]);
+    if (open) {
+      var done = el("button", { text: "Mark refunded" }), decline = el("button", { class: "bad", text: "Decline" });
+      var base = "/api/admin/payments/" + encodeURIComponent(r.payment_id);
+      done.addEventListener("click", function () { decide([done, decline], function () { return api("POST", base + "/refund-complete", { note: note.value }); }, "Marked as refunded"); });
+      decline.addEventListener("click", function () { decide([done, decline], function () { return api("POST", base + "/refund-decline", { note: note.value }); }, "Refund declined"); });
+      var buttons = [done]; if (r.payment_status === "Refund Requested") buttons.push(decline);
+      card.appendChild(el("div", { class: "actions" }, [
+        el("p", { class: "muted", text: "The refund itself is made in your payment provider's dashboard (find the payment by the payment id above). After you have refunded it there, click Mark refunded." }),
+        note, el("div", { class: "row mt" }, buttons)
+      ]));
+    }
+    return card;
+  }
+  function feedbackCard(f) {
+    var who = f.user ? ((f.user.name || "(no name)") + " - " + f.user.role + (f.user.company ? " - " + f.user.company : "")) : "Deleted account";
+    var stars = f.rating ? "\u2605".repeat(f.rating) + "\u2606".repeat(5 - f.rating) : "No rating given";
+    return el("div", { class: "card" }, [
+      el("div", { class: "row" }, [el("h2", { class: "grow", text: who }), el("span", { class: "badge", text: f.category })]),
+      el("div", { class: "muted", text: (f.user ? f.user.email + " - " : "") + fmt(f.createdAt) }),
+      el("div", { class: "stars", text: stars }),
+      el("p", { class: "msg", text: f.message })
+    ]);
+  }
+
+  var oldest = 0, shown = 0;
+  function load(more) {
+    more = more === true; // clicks pass an event object, so only an explicit true means "load older"
+    var list = $("list");
+    if (!more) { list.textContent = ""; oldest = 0; shown = 0; }
+    $("count").textContent = "Loading…"; $("older").classList.add("hidden");
+    var sel = $("status").value, enc = encodeURIComponent, url;
+    if (tab === "employers") url = "/api/admin/employers?status=" + enc(sel);
+    else if (tab === "requests") url = "/api/admin/recruitment-requests?status=" + enc(sel);
+    else if (tab === "refunds") url = "/api/admin/refunds?status=" + enc(sel);
+    else {
+      url = "/api/admin/feedback?limit=50";
+      if (sel.indexOf("cat:") === 0) url += "&category=" + enc(sel.slice(4));
+      if (sel === "low") url += "&maxRating=2";
+      if (more && oldest) url += "&before=" + oldest;
+    }
+    api("GET", url).then(function (json) {
+      if (tab === "feedback") {
+        json.feedback.forEach(function (f) { list.appendChild(feedbackCard(f)); oldest = f.id; });
+        shown += json.feedback.length;
+        $("count").textContent = shown + " shown - " + json.summary.total + " in total" + (json.summary.average ? " - average " + json.summary.average + " of 5" : "");
+        if (!shown) list.appendChild(el("div", { class: "empty", text: "No feedback yet." }));
+        if (json.feedback.length === 50) $("older").classList.remove("hidden");
+        return;
+      }
+      var rows = tab === "employers" ? json.employers : tab === "refunds" ? json.refunds : json.requests;
       $("count").textContent = rows.length + (rows.length === 1 ? " item" : " items");
       if (!rows.length) list.appendChild(el("div", { class: "empty", text: "Nothing here." }));
-      rows.forEach(function (r) { list.appendChild(tab === "employers" ? employerCard(r) : requestCard(r)); });
+      rows.forEach(function (r) { list.appendChild(tab === "employers" ? employerCard(r) : tab === "refunds" ? refundCard(r) : requestCard(r)); });
     }).catch(function (e) {
       $("count").textContent = "";
-      if (e.status === 401) signOut(); 
+      if (e.status === 401) signOut();
       toast(e.message, true);
     });
   }
@@ -191,8 +253,10 @@
     $("login").classList.toggle("hidden", signedIn); $("app").classList.toggle("hidden", !signedIn); $("signout").classList.toggle("hidden", !signedIn);
   }
   function signOut() { key = ""; sessionStorage.removeItem("skilllink-admin-key"); $("key").value = ""; show(false); }
+  var TABS = { employers: "tab-emp", requests: "tab-rec", refunds: "tab-ref", feedback: "tab-fb" };
   function setTab(t) {
-    tab = t; $("tab-emp").className = t === "employers" ? "on" : ""; $("tab-rec").className = t === "requests" ? "on" : "";
+    tab = t;
+    Object.keys(TABS).forEach(function (k) { $(TABS[k]).className = k === t ? "on" : ""; });
     fillStatus(); load();
   }
 
@@ -204,10 +268,13 @@
   });
   $("key").addEventListener("keydown", function (ev) { if (ev.key === "Enter") $("enter").click(); });
   $("signout").addEventListener("click", signOut);
-  $("reload").addEventListener("click", load);
-  $("status").addEventListener("change", load);
+  $("reload").addEventListener("click", function () { load(); });
+  $("olderBtn").addEventListener("click", function () { load(true); });
+  $("status").addEventListener("change", function () { load(); });
   $("tab-emp").addEventListener("click", function () { setTab("employers"); });
   $("tab-rec").addEventListener("click", function () { setTab("requests"); });
+  $("tab-ref").addEventListener("click", function () { setTab("refunds"); });
+  $("tab-fb").addEventListener("click", function () { setTab("feedback"); });
   if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") $("httpwarn").classList.remove("hidden");
 
   if (key) { show(true); setTab("employers"); }

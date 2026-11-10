@@ -44,11 +44,68 @@ router.post("/recruitment-requests/:id/decision", async (req, res) => {
   res.json({ success: true });
 });
 
-/** After refunding in the PayMongo dashboard, mark it complete here. */
+const REFUND_FILTERS = {
+  requested: "p.payment_status = 'Refund Requested'",
+  processing: "p.payment_status = 'Refund Processing'",
+  refunded: "p.payment_status = 'Refunded'",
+  declined: "p.payment_status = 'Paid' AND p.refund_decided_at IS NOT NULL", // a declined refund returns to Paid with a decision date
+  all: "(p.payment_status IN ('Refund Requested','Refund Processing','Refunded') OR (p.payment_status = 'Paid' AND p.refund_decided_at IS NOT NULL))",
+};
+
+/** Refund requests with who asked, what they paid for and the amount. The refund itself is made in the payment provider's dashboard. */
+router.get("/refunds", async (req, res) => {
+  const where = REFUND_FILTERS[req.query.status] ?? REFUND_FILTERS.requested;
+  const { rows } = await query(
+    `SELECT p.payment_id, p.receipt_number, p.amount, p.currency, p.payment_method, p.payment_status, p.provider, p.provider_transaction_id, p.purpose,
+            p.paid_at, p.refund_requested_at, p.refund_decided_at, p.refund_admin_note,
+            a.user_id AS employer_id, a.email, pr.first_name, pr.last_name, pr.company, rr.job_position, j.title AS job_title
+     FROM payments p
+     JOIN auth_accounts a ON a.user_id = p.employer_id
+     JOIN profiles pr ON pr.user_id = p.employer_id
+     LEFT JOIN recruitment_requests rr ON rr.id = p.recruitment_request_id
+     LEFT JOIN jobs j ON j.id = p.job_id
+     WHERE ${where} ORDER BY COALESCE(p.refund_decided_at, p.refund_requested_at, p.paid_at) DESC LIMIT 200`);
+  res.json({ refunds: rows });
+});
+
+/** After refunding the payment in the provider's dashboard, mark it complete here. */
 router.post("/payments/:id/refund-complete", async (req, res) => {
-  const r = await query("UPDATE payments SET payment_status = 'Refunded' WHERE payment_id = $1 AND payment_status IN ('Refund Requested','Refund Processing') RETURNING payment_id", [req.params.id]);
+  const r = await query("UPDATE payments SET payment_status = 'Refunded', refund_decided_at = NOW(), refund_admin_note = $2 WHERE payment_id = $1 AND payment_status IN ('Refund Requested','Refund Processing') RETURNING payment_id", [req.params.id, str(req.body?.note, 500)]);
   if (!r.rowCount) throw new HttpError(404, "No refund request with that id.");
   res.json({ success: true });
+});
+
+/** Turn a refund request down: the payment goes back to Paid and the decision (with a note) is recorded. */
+router.post("/payments/:id/refund-decline", async (req, res) => {
+  const r = await query("UPDATE payments SET payment_status = 'Paid', refund_decided_at = NOW(), refund_admin_note = $2 WHERE payment_id = $1 AND payment_status = 'Refund Requested' RETURNING payment_id", [req.params.id, str(req.body?.note, 500)]);
+  if (!r.rowCount) throw new HttpError(404, "No open refund request with that id.");
+  res.json({ success: true });
+});
+
+/** Feedback from the app, newest first, with who sent it. Filter by category or by low ratings; page with ?before=<id>. */
+router.get("/feedback", async (req, res) => {
+  const where = [], vals = [];
+  const category = str(req.query.category, 40);
+  if (category) { vals.push(category); where.push(`f.category = $${vals.length}`); }
+  const maxRating = Number(req.query.maxRating);
+  if (Number.isInteger(maxRating) && maxRating >= 1 && maxRating <= 5) { vals.push(maxRating); where.push(`f.rating <= $${vals.length}`); }
+  const before = Number(req.query.before);
+  if (Number.isInteger(before) && before > 0) { vals.push(before); where.push(`f.id < $${vals.length}`); }
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+  vals.push(limit);
+  const { rows } = await query(
+    `SELECT f.id, f.category, f.rating, f.message, f.created_at, a.user_id, a.email, a.role, pr.first_name, pr.last_name, pr.company
+     FROM feedback f LEFT JOIN auth_accounts a ON a.user_id = f.user_id LEFT JOIN profiles pr ON pr.user_id = f.user_id
+     ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY f.id DESC LIMIT $${vals.length}`, vals);
+  const summary = (await query("SELECT COUNT(*)::int AS total, ROUND(AVG(rating)::numeric, 2)::float AS average FROM feedback")).rows[0];
+  res.json({
+    summary,
+    feedback: rows.map((r) => ({
+      id: Number(r.id), category: r.category, rating: r.rating, message: r.message, createdAt: r.created_at,
+      // user is null when the account was deleted afterwards
+      user: r.user_id ? { id: r.user_id, name: `${r.first_name ?? ""} ${r.last_name ?? ""}`.trim(), email: r.email, role: r.role, company: r.role === "employer" ? r.company : "" } : null,
+    })),
+  });
 });
 
 export default router;
