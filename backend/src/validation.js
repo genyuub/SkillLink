@@ -28,6 +28,12 @@ export function validatePassword(password, { email = "" } = {}) {
   return null;
 }
 
+/** Roadmap ids chosen at sign-up (e.g. "web-dev"). Keeps only well-formed, de-duplicated ids, at most `max`. */
+export function cleanInterests(value, max = 8) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((v) => typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v)))].slice(0, max);
+}
+
 const BARE_DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?([/?#]\S*)?$/i;
 
 /**

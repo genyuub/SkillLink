@@ -7,7 +7,7 @@ import { authIpLimiter, loginEmailLimiter, resetLimiter } from "../limits.js";
 import { mailConfigured, mailer } from "../mailer.js";
 import { passwords } from "../password.js";
 import { removeStoredFiles } from "../uploads.js";
-import { normalizeUrl, validatePassword } from "../validation.js";
+import { cleanInterests, normalizeUrl, validatePassword } from "../validation.js";
 
 const router = Router();
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
@@ -39,6 +39,8 @@ router.post("/register", authIpLimiter, async (req, res) => {
   const website = normalizeUrl(b.companyWebsite);
   if (website === null) throw new HttpError(400, "Enter a valid company website (https://…).");
 
+  // Roadmaps the student picked as career interests become their followed roadmaps, ready on the Roadmap tab.
+  const interests = role === "student" ? cleanInterests(b.interests) : [];
   const userId = crypto.randomUUID();
   const hash = await passwords.hash(password);
   try {
@@ -49,6 +51,7 @@ router.post("/register", authIpLimiter, async (req, res) => {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
         [userId, firstName, lastName, str(b.course, 120), str(b.yearLevel, 30), str(b.company, 120), str(b.position, 120), str(b.companyAddress, 255), str(b.contactNumber, 40), website, str(b.industry, 120)]
       );
+      for (const fieldId of interests) await c.query("INSERT INTO roadmap_follows (user_id, field_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [userId, fieldId]);
     });
   } catch (error) {
     if (error?.code === "23505") throw new HttpError(409, "An account already uses this email address.");
