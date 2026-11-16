@@ -22,6 +22,10 @@ export default function RoadmapHub() {
   const terms = [user?.careerGoal ?? "", ...(user?.skills ?? [])].map((s) => s.toLowerCase()).filter(Boolean);
   const recommended = ROADMAPS.filter((r) => terms.some((t) => r.title.toLowerCase().includes(t) || t.includes(r.title.toLowerCase().split(" ")[0]) || r.stages.some((s) => s.skills.some((k) => k.name.toLowerCase().includes(t))))).slice(0, 3);
 
+  const followed = new Set(data?.followed ?? []);
+  const mine = ROADMAPS.filter((r) => followed.has(r.id));
+  const others = ROADMAPS.filter((r) => !followed.has(r.id));
+
   const card = (id: string) => {
     const r = ROADMAPS.find((x) => x.id === id)!;
     return (
@@ -41,9 +45,10 @@ export default function RoadmapHub() {
             <Card style={{ flex: 1 }} onPress={() => nav.navigate("Certificates")}><T v="h3">Certificates & courses</T><T v="small">Browse official providers</T></Card>
             <Card style={{ flex: 1 }} onPress={() => nav.navigate("MyCertifications")}><T v="h3">My certifications</T><T v="small">Track achievements</T></Card>
           </Row>
-          {recommended.length ? <><SectionTitle title="Recommended for you" />{recommended.map((r) => card(r.id))}</> : null}
-          <SectionTitle title="All fields" />
-          {ROADMAPS.map((r) => card(r.id))}
+          {mine.length ? <><SectionTitle title="Your roadmaps" />{mine.map((r) => card(r.id))}</> : null}
+          {recommended.filter((r) => !followed.has(r.id)).length ? <><SectionTitle title="Recommended for you" />{recommended.filter((r) => !followed.has(r.id)).map((r) => card(r.id))}</> : null}
+          <SectionTitle title={mine.length ? "Other fields" : "All fields"} />
+          {others.map((r) => card(r.id))}
         </Screen>
       )}
     </View>

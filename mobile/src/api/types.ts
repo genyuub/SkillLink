@@ -181,7 +181,16 @@ export interface RoadmapProgress {
   quizFields: string[];
   /** fieldId → certificate code, for roadmaps the student has completed. */
   certificates: Record<string, string>;
+  /** "roadmap/skill" -> true once every study video of that skill has been watched. Only skills that have a video are listed. */
+  study?: Record<string, boolean>;
 }
+
+export interface StudyVideo {
+  youtubeId: string; title: string; channel: string | null; startSeconds: number | null; endSeconds: number | null; url: string;
+  watchedSeconds: number; durationSeconds: number; percent: number; completed: boolean; lastPosition: number;
+}
+export interface StudyInfo { videos: StudyVideo[]; allCompleted: boolean; requiredPercent: number }
+export interface WatchResult { youtubeId: string; watchedSeconds: number; durationSeconds: number; percent: number; completed: boolean; allCompleted: boolean }
 
 export interface QuizQuestion { question: string; options: { id: number; text: string }[] }
 export interface RoadmapCertificate { code: string; fieldId: string; fieldTitle: string; holderName: string; tilesCount: number; issuedAt: string }

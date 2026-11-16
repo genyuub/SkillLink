@@ -5,6 +5,7 @@ import { query, tx } from "../db.js";
 import { sniffMime } from "../file-types.js";
 import { HttpError, authenticate, dateOrNull, loadStudentForEmployer, loadUser, requireRole, signFileToken, str, strList, toCertification, toDocument, verifyFileToken } from "../lib.js";
 import { filePath, removeStoredFiles, uploadAvatar, uploadDocument, verifyAvatarBuffer, verifyStoredDocument } from "../uploads.js";
+import { loadStudyStatus } from "../study-progress.js";
 import { normalizeUrl } from "../validation.js";
 
 const router = Router();
@@ -220,7 +221,7 @@ router.get("/roadmaps/progress", authenticate, requireRole("student"), async (re
   // quizFields: roadmaps whose tiles are completed through the quick check. certificates: fieldId -> certificate code.
   const quizFields = (await query("SELECT field_id FROM roadmap_fields")).rows.map((r) => r.field_id);
   const certificates = Object.fromEntries((await query("SELECT field_id, code FROM roadmap_certificates WHERE user_id = $1", [req.auth.sub])).rows.map((r) => [r.field_id, r.code]));
-  res.json({ followed: follows, completed, quizFields, certificates });
+  res.json({ followed: follows, completed, quizFields, certificates, study: await loadStudyStatus(req.auth.sub) });
 });
 
 router.put("/roadmaps/:fieldId/skills/:skillId", authenticate, requireRole("student"), async (req, res) => {

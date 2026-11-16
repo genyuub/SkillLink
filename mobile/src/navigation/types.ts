@@ -13,6 +13,7 @@ export type AppParams = {
   StudentTabs: NavigatorScreenParams<StudentTabParams> | undefined;
   JobDetail: { jobId: string }; NearbyJobs: undefined; SavedJobs: undefined; MyApplications: undefined;
   RoadmapDetail: { fieldId: string }; Certificates: { category?: string } | undefined; CertDetail: { catalogId: string };
+  Study: { fieldId: string; skillId: string; skillName: string };
   RoadmapCertificate: { code: string }; RoadmapCertificates: undefined;
   MyCertifications: undefined; AddCertification: { certification?: Certification; catalogId?: string } | undefined;
   MySkills: undefined; MyDocuments: undefined; EditProfile: undefined; ProfileVisibility: undefined;

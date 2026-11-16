@@ -1,0 +1,245 @@
+{
+  "web-dev/html-fundamentals": [
+    {
+      "youtubeId": "kUMe1FH4CHE",
+      "title": "Real title for kUMe1FH4CHE",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/css-styling": [
+    {
+      "youtubeId": "OXGznpKZ_sA",
+      "title": "Real title for OXGznpKZ_sA",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/javascript-basics": [
+    {
+      "youtubeId": "lfmg-EJ8gm4",
+      "title": "Real title for lfmg-EJ8gm4",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/git-github": [
+    {
+      "youtubeId": "zTjRZNkhiEU",
+      "title": "Real title for zTjRZNkhiEU",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/responsive-design": [
+    {
+      "youtubeId": "srvUrASNj0s",
+      "title": "Real title for srvUrASNj0s",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/react-framework": [
+    {
+      "youtubeId": "x4rFhThSX04",
+      "title": "Real title for x4rFhThSX04",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/rest-apis-fetch": [
+    {
+      "youtubeId": "2JYT5f2isg4",
+      "title": "Real title for 2JYT5f2isg4",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/node-js-basics": [
+    {
+      "youtubeId": "Oe421EPjeBE",
+      "title": "Real title for Oe421EPjeBE",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/state-management": [
+    {
+      "youtubeId": "SlC8941Wwrk",
+      "title": "Real title for SlC8941Wwrk",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/authentication-security": [
+    {
+      "youtubeId": "pkKn8q5AvsY",
+      "title": "Real title for pkKn8q5AvsY",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/web-performance": [
+    {
+      "youtubeId": "_ZCpE0AaXjM",
+      "title": "Real title for _ZCpE0AaXjM",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/deploy-to-production": [
+    {
+      "youtubeId": "wY5pQOTsGaA",
+      "title": "Real title for wY5pQOTsGaA",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/portfolio-website": [
+    {
+      "youtubeId": "xV7S8BhIeBo",
+      "title": "Real title for xV7S8BhIeBo",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "web-dev/accessibility-audit": [
+    {
+      "youtubeId": "e2nkq3h1P68",
+      "title": "Real title for e2nkq3h1P68",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/testing-fundamentals": [
+    {
+      "youtubeId": "sO8eGL6SFsA",
+      "title": "Real title for sO8eGL6SFsA",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/test-case-writing": [
+    {
+      "youtubeId": "-dXGEqalsi8",
+      "title": "Writing Test Cases",
+      "channel": "The Testing Academy",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/bug-reporting": [
+    {
+      "youtubeId": "RH8S4s2ftaU",
+      "title": "Real title for RH8S4s2ftaU",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/git-basics": [
+    {
+      "youtubeId": "RGOj5yH7evk",
+      "title": "Real title for RGOj5yH7evk",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/manual-exploratory-testing": [
+    {
+      "youtubeId": "Rm6Oq75xCBA",
+      "title": "Real title for Rm6Oq75xCBA",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/api-testing-postman": [
+    {
+      "youtubeId": "VywxIQ2ZXw4",
+      "title": "Real title for VywxIQ2ZXw4",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/sql-for-testers": [
+    {
+      "youtubeId": "HXV3zeQKqGY",
+      "title": "SQL Full Course",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/test-plans": [
+    {
+      "youtubeId": "BYN6AFhR4GE",
+      "title": "Real title for BYN6AFhR4GE",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/test-automation-selenium-playwright": [
+    {
+      "youtubeId": "0kWTkqEdSwU",
+      "title": "Real title for 0kWTkqEdSwU",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/ci-integration": [
+    {
+      "youtubeId": "Ur7txGAr330",
+      "title": "Real title for Ur7txGAr330",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/performance-testing": [
+    {
+      "youtubeId": "1tJGRWABpW0",
+      "title": "Real title for 1tJGRWABpW0",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/automation-portfolio-project": [
+    {
+      "youtubeId": "5wSztvWhx14",
+      "title": "Real title for 5wSztvWhx14",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "qa/qa-interview-prep": [
+    {
+      "youtubeId": "leiJoPlALf8",
+      "title": "Real title for leiJoPlALf8",
+      "channel": "Real channel",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { del, get, post, put } from "../client";
-import type { Certification, QuizAnswerResult, QuizQuestion, RoadmapCertificate, RoadmapProgress } from "../types";
+import type { Certification, QuizAnswerResult, QuizQuestion, RoadmapCertificate, RoadmapProgress, StudyInfo, WatchResult } from "../types";
 
 export type CertInput = Omit<Certification, "id" | "recordType"> & { recordType: Certification["recordType"] };
 
@@ -14,6 +14,10 @@ export const certificationsApi = {
   /** Backend: routes/roadmap-quiz.js. The correct answer is never sent to the app; the server grades it. */
   roadmapQuestion: (fieldId: string, skillId: string) => get<QuizQuestion>(`/api/roadmaps/${fieldId}/skills/${skillId}/question`),
   answerRoadmapQuestion: (fieldId: string, skillId: string, choice: number) => post<QuizAnswerResult>(`/api/roadmaps/${fieldId}/skills/${skillId}/answer`, { choice }),
+  /** Backend: routes/study.js. The player counts played seconds; the server caps them by the real clock. */
+  studyInfo: (fieldId: string, skillId: string) => get<StudyInfo>(`/api/roadmaps/${fieldId}/skills/${skillId}/study`),
+  reportWatch: (fieldId: string, skillId: string, body: { videoId: string; deltaSeconds: number; position: number; duration: number }) =>
+    post<WatchResult>(`/api/roadmaps/${fieldId}/skills/${skillId}/watch`, body),
   roadmapCertificates: () => get<{ certificates: RoadmapCertificate[] }>("/api/certificates"),
   roadmapCertificate: (code: string) => get<{ certificate: RoadmapCertificate }>(`/api/certificates/${code}`),
   followRoadmap: (fieldId: string, followed: boolean) => put<{ success: true }>(`/api/roadmaps/${fieldId}/follow`, { followed }),

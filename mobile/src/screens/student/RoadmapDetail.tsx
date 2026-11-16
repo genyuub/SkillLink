@@ -48,10 +48,16 @@ export default function RoadmapDetail({ route, navigation }: Props<"RoadmapDetai
   // On quiz-gated roadmaps a tile is completed by passing its quick check; other roadmaps keep the plain tick.
   const gated = (data.quizFields ?? []).includes(field.id);
   const certCode = data.certificates?.[field.id];
+  // Skills with a study video: the video has to be watched (at least 90%) before the quick check unlocks.
+  const hasVideo = (id: string) => data.study !== undefined && `${field.id}/${id}` in data.study;
+  const watched = (id: string) => data.study?.[`${field.id}/${id}`] === true;
+  const openStudy = (skillId: string, name: string) => navigation.navigate("Study", { fieldId: field.id, skillId, skillName: name });
   const onTile = (skillId: string, name: string) => {
     if (!gated) return void toggle(skillId);
     if (done.has(skillId)) {
       confirm("Untick this skill?", "You'll need to pass the quick check again to complete it. Your certificate (if you have one) is not affected.", () => void toggle(skillId), "Untick");
+    } else if (hasVideo(skillId) && !watched(skillId)) {
+      confirm("Watch the video first", "This skill has a study video. Watch at least 90% of it to unlock the quick check. Skipping ahead doesn't count.", () => openStudy(skillId, name), "Open video");
     } else setQuiz({ skillId, name });
   };
   const onPassed = (result: Extract<QuizAnswerResult, { correct: true }>) => {
@@ -102,7 +108,9 @@ export default function RoadmapDetail({ route, navigation }: Props<"RoadmapDetai
                   <Ionicons name={done.has(s.id) ? "checkbox" : "square-outline"} size={24} color={done.has(s.id) ? c.green : c.textFaint} />
                 </Pressable>
                 <T v="body" style={[{ flex: 1 }, done.has(s.id) ? { textDecorationLine: "line-through", opacity: 0.6 } : null]}>{s.name}</T>
-                <T v="small" color={c.green} onPress={() => openUrl(`https://www.google.com/search?q=${encodeURIComponent(`learn ${s.name} ${field.title} tutorial`)}`)}>Resources</T>
+                {hasVideo(s.id)
+                  ? <T v="small" color={c.green} style={{ fontWeight: "700" }} onPress={() => openStudy(s.id, s.name)}>{watched(s.id) ? "Watched ✓" : "▶ Watch"}</T>
+                  : <T v="small" color={c.green} onPress={() => openUrl(`https://www.google.com/search?q=${encodeURIComponent(`learn ${s.name} ${field.title} tutorial`)}`)}>Resources</T>}
               </Row>
             )) : null}
           </Card>

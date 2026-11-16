@@ -18,6 +18,7 @@ import roadmapQuizRoutes, { publicVerifyRouter } from "./routes/roadmap-quiz.js"
 import { CODE_PATTERN } from "./roadmap-quiz.js";
 import { verifyPageHtml } from "./verify-page.js";
 
+
 const app = express();
 app.set("trust proxy", config.trustProxy);
 app.use(helmet({ crossOriginResourcePolicy: false }));

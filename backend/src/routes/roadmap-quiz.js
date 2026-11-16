@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { query, tx } from "../db.js";
 import { HttpError, authenticate, requireRole } from "../lib.js";
+import { assertWatched } from "../study-progress.js";
 import { CODE_PATTERN, generateCertificateCode, isCorrect, lockSeconds, shuffledOptions } from "../roadmap-quiz.js";
 
 const router = Router();
@@ -31,6 +32,7 @@ router.get("/roadmaps/:fieldId/skills/:skillId/question", ...student, async (req
   const { fieldId, skillId } = req.params;
   const q = await loadQuestion(fieldId, skillId);
   await assertNotCompleted(req.auth.sub, fieldId, skillId);
+  await assertWatched(req.auth.sub, fieldId, skillId);
   await assertNotLocked(req.auth.sub, fieldId, skillId);
   res.json({ question: q.question, options: shuffledOptions(q.options) });
 });
@@ -43,6 +45,7 @@ router.post("/roadmaps/:fieldId/skills/:skillId/answer", ...student, async (req,
   if (!Number.isInteger(choice)) throw new HttpError(400, "Choose one of the answers.");
   const q = await loadQuestion(fieldId, skillId);
   await assertNotCompleted(userId, fieldId, skillId);
+  await assertWatched(userId, fieldId, skillId);
   await assertNotLocked(userId, fieldId, skillId);
 
   if (!isCorrect(q.correct_index, choice)) {

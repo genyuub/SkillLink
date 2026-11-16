@@ -29,6 +29,7 @@ import Certificates from "@/screens/student/Certificates";
 import CertDetail from "@/screens/student/CertDetail";
 import MyCertifications from "@/screens/student/MyCertifications";
 import RoadmapCertificate from "@/screens/student/RoadmapCertificate";
+import Study from "@/screens/student/Study";
 import RoadmapCertificates from "@/screens/student/RoadmapCertificates";
 import AddCertification from "@/screens/student/AddCertification";
 import MySkills from "@/screens/student/MySkills";
@@ -117,7 +118,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Welcome" component={Welcome} options={{ headerShown: false }} />
           <Stack.Screen name="Login" component={Login} options={{ title: "Sign in" }} />
           <Stack.Screen name="ChooseAccountType" component={ChooseAccountType} options={{ title: "Create account" }} />
-          <Stack.Screen name="StudentSignUp" component={StudentSignUp} options={{ title: "Student sign up" }} />
+          <Stack.Screen name="StudentSignUp" component={StudentSignUp} options={{ headerShown: false }} />
           <Stack.Screen name="EmployerSignUp" component={EmployerSignUp} options={{ title: "Employer sign up" }} />
           <Stack.Screen name="ForgotPassword" component={ForgotPassword} options={{ title: "Forgot password" }} />
           <Stack.Screen name="ResetPassword" component={ResetPassword} options={{ title: "Reset password" }} />
@@ -132,6 +133,7 @@ export default function RootNavigator() {
           <Stack.Screen name="RoadmapDetail" component={RoadmapDetail} options={{ title: "Roadmap" }} />
           <Stack.Screen name="Certificates" component={Certificates} options={{ title: "Certificates & courses" }} />
           <Stack.Screen name="CertDetail" component={CertDetail} options={{ title: "Certificate" }} />
+          <Stack.Screen name="Study" component={Study} options={{ title: "Study video" }} />
           <Stack.Screen name="RoadmapCertificate" component={RoadmapCertificate} options={{ title: "Roadmap certificate" }} />
           <Stack.Screen name="RoadmapCertificates" component={RoadmapCertificates} options={{ title: "Roadmap certificates" }} />
           <Stack.Screen name="MyCertifications" component={MyCertifications} options={{ title: "My certifications" }} />

@@ -21,6 +21,7 @@ export default function Home() {
   const { user } = useAuth();
   const { c } = useTheme();
   const jobs = useFetch(() => api.jobs({ limit: 20 }));
+  const progress = useFetch(() => api.roadmapProgress());
   const opp = useFetch(() => api.opportunities());
 
   const toggleSave = async (id: string, saved?: boolean) => {
@@ -58,7 +59,7 @@ export default function Home() {
             </ScrollView>
             <SectionTitle title="Grow your career" action="All roadmaps" onAction={() => nav.navigate("StudentTabs", { screen: "Roadmap" })} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {ROADMAPS.map((r) => (
+              {[...ROADMAPS].sort((a, b) => Number((progress.data?.followed ?? []).includes(b.id)) - Number((progress.data?.followed ?? []).includes(a.id))).map((r) => (
                 <Card key={r.id} style={{ width: 150 }} onPress={() => nav.navigate("RoadmapDetail", { fieldId: r.id })}><IconBox icon={r.icon} color={r.color} /><T v="h3" numberOfLines={2}>{r.title}</T></Card>
               ))}
             </ScrollView>
