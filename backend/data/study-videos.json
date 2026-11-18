@@ -241,5 +241,122 @@
       "startSeconds": null,
       "endSeconds": null
     }
+  ],
+  "software-eng/programming-fundamentals": [
+    {
+      "youtubeId": "zOjov-2OZ0E",
+      "title": "Introduction to Programming and Computer Science",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/data-structures-algorithms": [
+    {
+      "youtubeId": "8hly31xKli0",
+      "title": "Learn Data Structures and Algorithms Visually",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/git-version-control": [
+    {
+      "youtubeId": "mAFoROnOfHs",
+      "title": "Git & GitHub Crash Course for Beginners",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/command-line-basics": [
+    {
+      "youtubeId": "mABpAI-pCw0",
+      "title": "Command Line Basics for Beginners",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/object-oriented-programming": [
+    {
+      "youtubeId": "wN0x9eZLix4",
+      "title": "Learn Object Oriented Programming (OOP) in C++",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/rest-apis-http": [
+    {
+      "youtubeId": "lsMQRaeKNDk",
+      "title": "REST API Crash Course",
+      "channel": "Traversy Media",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/database-design-sql": [
+    {
+      "youtubeId": "26ls5lNiijk",
+      "title": "Learn Relational Database Design",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/testing-tdd": [
+    {
+      "youtubeId": "jydYq7oAtD8",
+      "title": "Test Driven Development Tutorial",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/design-patterns": [
+    {
+      "youtubeId": "rylaiB2uH2A",
+      "title": "Software Design Patterns",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/system-design": [
+    {
+      "youtubeId": "soTfFFIQQ8U",
+      "title": "Design Software Systems Like a Senior Engineer",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/ci-cd-pipelines": [
+    {
+      "youtubeId": "FbV57lDXEbY",
+      "title": "GitHub Actions Part 1: CI/CD, YAML, Triggers & Runners",
+      "channel": "Learn With Mithran",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/technical-interview-prep": [
+    {
+      "youtubeId": "xwI5OBEnsZU",
+      "title": "Data Structures and Algorithms Mega Course",
+      "channel": "freeCodeCamp.org",
+      "startSeconds": null,
+      "endSeconds": null
+    }
+  ],
+  "software-eng/open-source-contributions": [
+    {
+      "youtubeId": "WldXhauP024",
+      "title": "Getting Started with Open Source Contributions",
+      "channel": "GitHub",
+      "startSeconds": null,
+      "endSeconds": null
+    }
   ]
 }

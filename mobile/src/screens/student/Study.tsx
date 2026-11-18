@@ -9,10 +9,11 @@ import { useFetch } from "@/hooks/useFetch";
 import type { Props } from "@/navigation/types";
 import { useTheme } from "@/theme";
 import { openUrl } from "@/utils";
-import { formatClock } from "@/utils/studyFormat";
+import { describePlayerError, formatClock } from "@/utils/studyFormat";
 import { studyPlayerHtml, type PlayerMessage } from "@/utils/studyPlayerHtml";
 
-const ORIGIN = API_URL || "https://skilllink.app";
+// YouTube will not play an embedded video for a page without a proper https address, so a local http server address is never used here.
+const ORIGIN = API_URL.startsWith("https://") ? API_URL : "https://skilllink.app";
 
 export default function Study({ route, navigation }: Props<"Study">) {
   const { fieldId, skillId, skillName } = route.params;
@@ -20,6 +21,7 @@ export default function Study({ route, navigation }: Props<"Study">) {
   const { data, loading, error, reload, setData } = useFetch(() => api.studyInfo(fieldId, skillId), [fieldId, skillId]);
   const [index, setIndex] = useState(0);
   const [playerError, setPlayerError] = useState<number | string | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumping this rebuilds the player (the Try again button)
   const queue = useRef<Promise<unknown>>(Promise.resolve()); // reports are sent one at a time, in order
   const dataRef = useRef<StudyInfo | null>(null);
   dataRef.current = data;
@@ -74,12 +76,13 @@ export default function Study({ route, navigation }: Props<"Study">) {
       {playerError === null ? (
         <View style={{ aspectRatio: 16 / 9, borderRadius: 14, overflow: "hidden", backgroundColor: "#000" }}>
           <WebView
-            key={videoId}
+            key={`${videoId}-${attempt}`}
             originWhitelist={["*"]}
             source={{ html, baseUrl: ORIGIN }}
             onMessage={onMessage}
             javaScriptEnabled
             domStorageEnabled
+            thirdPartyCookiesEnabled
             allowsInlineMediaPlayback
             allowsFullscreenVideo
             mediaPlaybackRequiresUserAction={false}
@@ -90,7 +93,11 @@ export default function Study({ route, navigation }: Props<"Study">) {
           />
         </View>
       ) : (
-        <Banner tone="warn">This video can't be played inside the app (the owner may have blocked it). You can still open it on YouTube, but watching there is not counted.</Banner>
+        <View style={{ gap: 8 }}>
+          <Banner tone="warn">{describePlayerError(playerError).message} You can still open it on YouTube, but watching there is not counted.</Banner>
+          <T v="small">Error code: {String(playerError)}</T>
+          {describePlayerError(playerError).canRetry ? <Button title="Try again" variant="soft" onPress={() => { setPlayerError(null); setAttempt((a) => a + 1); }} /> : null}
+        </View>
       )}
 
       <Card>
