@@ -15,6 +15,8 @@ import paymentRoutes, { webhookRouter } from "./routes/payments.js";
 import profileRoutes, { publicRouter } from "./routes/profile.js";
 import recruitmentRoutes from "./routes/recruitment.js";
 import roadmapQuizRoutes, { publicVerifyRouter } from "./routes/roadmap-quiz.js";
+import catalogRoutes from "./routes/catalog.js";
+import studyRoutes from "./routes/study.js";
 import { CODE_PATTERN } from "./roadmap-quiz.js";
 import { verifyPageHtml } from "./verify-page.js";
 
@@ -86,6 +88,8 @@ app.use("/api", apiLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminLimiter, adminRoutes);
 app.use("/api", profileRoutes);
+app.use("/api/catalog", catalogRoutes); // public roadmap catalog
+app.use("/api", studyRoutes); // study videos + watch tracking
 app.use("/api", roadmapQuizRoutes);
 app.use("/api", publicVerifyRouter);
 app.use("/api", jobRoutes);
