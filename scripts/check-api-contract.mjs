@@ -12,7 +12,7 @@ const norm = (p) => p.replace(/\/:[A-Za-z]+/g, "/:p").replace(/\/+$/, "");
 // ── backend routes ───────────────────────────────────────────────────────
 const app = read("backend/src/app.js");
 const mounts = Object.fromEntries([...app.matchAll(/app\.use\("(\/api[^"]*)"(?:,[^,)]+)*,\s*(\w+)\)/g)].map((m) => [m[2], m[1]]));
-const files = { adminRoutes: "admin", authRoutes: "auth", jobRoutes: "jobs", messageRoutes: "messages", paymentRoutes: "payments", profileRoutes: "profile", recruitmentRoutes: "recruitment" };
+const files = { adminRoutes: "admin", authRoutes: "auth", jobRoutes: "jobs", messageRoutes: "messages", notificationRoutes: "notifications", paymentRoutes: "payments", profileRoutes: "profile", recruitmentRoutes: "recruitment", roadmapQuizRoutes: "roadmap-quiz", studyRoutes: "study", catalogRoutes: "catalog" };
 const backend = [];
 const add = (method, p, file, kind) => backend.push({ method: method.toUpperCase(), path: norm(p), file, kind });
 for (const [ident, file] of Object.entries(files)) {

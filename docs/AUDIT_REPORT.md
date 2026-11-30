@@ -74,10 +74,10 @@ The server refuses to start if Argon2id is requested but the package is missing,
 | Item | Why it is open |
 |---|---|
 | No e-mail verification at sign-up | No backend route exists; inventing one needs product decisions (domain rules, resend limits). |
-| No notifications (in-app or push) | No backend route exists. The api layer deliberately has no `notificationsApi`. |
+| No push notifications | In-app notifications exist (application status changes, recruitment contact/hire); push (APNs/FCM) is not wired up. |
 | Featured-job prices are duplicated in `mobile/src/data/constants.ts` and `backend/src/config.js` | If they drift, the screen shows a wrong price (the server still charges its own). Suggest a `GET /api/payments/featured-tiers`. |
 | Student Jobs screen has no work-mode filter | API supports `mode`; adding the control changes the UI design. |
-| Recruitment statuses "Employer Contacted"/"Completed" are never set by any route | Feature is only partly built. |
+| A hired candidate has no dedicated offer/contract step | Hiring marks the opportunity `Completed`, notifies the student and completes the request once enough candidates are hired; terms are agreed over chat. |
 | Avatar images are readable by anyone who knows a user id, even for "private" profiles | UUIDs are unguessable but not secret. Needs signed URLs. |
 | Refunds are request-only (admin completes manually); a featured-job refund does not remove the featured status | Business-policy decision. |
 | Uploaded files live on local disk | Move to S3/Cloudinary before multi-server deploys. |

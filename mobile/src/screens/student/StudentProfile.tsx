@@ -15,6 +15,7 @@ export default function StudentProfile() {
   const { c } = useTheme();
   const opp = useFetch(() => api.opportunities());
   const chats = useFetch(() => api.conversations());
+  const notifs = useFetch(() => api.notifications());
   const u = user!;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -34,6 +35,7 @@ export default function StudentProfile() {
           <MenuItem icon="bookmark-outline" label="Saved jobs" onPress={() => nav.navigate("SavedJobs")} />
           <MenuItem icon="sparkles-outline" label="Recruitment opportunities" badge={opp.data?.unread} onPress={() => nav.navigate("Opportunities")} />
           <MenuItem icon="chatbubbles-outline" label="Messages" badge={chats.data?.unreadTotal} onPress={() => nav.navigate("StudentTabs", { screen: "Messages" })} />
+          <MenuItem icon="notifications-outline" label="Notifications" badge={notifs.data?.unread} onPress={() => nav.navigate("Notifications")} />
         </MenuGroup>
         <MenuGroup>
           <MenuItem icon="construct-outline" label="My skills" value={String(u.skills.length)} onPress={() => nav.navigate("MySkills")} />

@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { Router } from "express";
 import { config } from "../config.js";
-import { query } from "../db.js";
+import { query, tx } from "../db.js";
 import { HttpError, authenticate, loadStudentForEmployer, loadUser, requireRole, str, strList } from "../lib.js";
+import { notifyUser } from "../notifications.js";
 
 const router = Router();
 
@@ -70,6 +71,49 @@ router.post("/recruitment/requests/:id/cancel", authenticate, requireRole("emplo
   const r = await query("UPDATE recruitment_requests SET status = 'Cancelled', updated_at = NOW() WHERE id = $1 AND employer_id = $2 AND status IN ('Pending Review','Under Review','Approved - Payment Required','Payment Failed') RETURNING id", [req.params.id, req.auth.sub]);
   if (!r.rowCount) throw new HttpError(409, "This request can no longer be cancelled.");
   res.json({ success: true });
+});
+
+const CANDIDATE_SQL = `SELECT o.*, r.job_position, r.company, r.candidates_needed, r.status AS request_status
+                       FROM recruitment_opportunities o JOIN recruitment_requests r ON r.id = o.request_id`;
+
+// Mark an interested candidate as contacted (the next step before hiring).
+router.post("/recruitment/requests/:id/candidates/:opportunityId/contact", authenticate, requireRole("employer"), async (req, res) => {
+  const o = (await query(`${CANDIDATE_SQL} WHERE o.id = $1 AND o.request_id = $2 AND r.employer_id = $3`, [req.params.opportunityId, req.params.id, req.auth.sub])).rows[0];
+  if (!o) throw new HttpError(404, "Candidate not found.");
+  if (o.status !== "Employer Contacted") {
+    const r = await query("UPDATE recruitment_opportunities SET status = 'Employer Contacted' WHERE id = $1 AND status = 'Interested' RETURNING id", [o.id]);
+    if (!r.rowCount) throw new HttpError(409, "Only candidates who expressed interest can be marked as contacted.");
+    await notifyUser(o.student_id, {
+      type: "recruitment_contacted",
+      title: `An employer wants to talk — ${o.job_position}`,
+      body: `${o.company} marked you as contacted for ${o.job_position}. Open the opportunity to message them.`,
+      meta: { opportunityId: o.id, requestId: o.request_id },
+    });
+  }
+  res.json({ status: "Employer Contacted" });
+});
+
+// Hire a candidate for the request; the request completes once enough candidates are hired.
+router.post("/recruitment/requests/:id/candidates/:opportunityId/hire", authenticate, requireRole("employer"), async (req, res) => {
+  const result = await tx(async (client) => {
+    const { rows } = await client.query(`${CANDIDATE_SQL} WHERE o.id = $1 AND o.request_id = $2 AND r.employer_id = $3 FOR UPDATE`, [req.params.opportunityId, req.params.id, req.auth.sub]);
+    const o = rows[0];
+    if (!o) throw new HttpError(404, "Candidate not found.");
+    if (o.status === "Completed") return { status: "Completed", requestStatus: o.request_status };
+    if (!["Interested", "Employer Contacted"].includes(o.status)) throw new HttpError(409, "This candidate can't be hired from their current status.");
+    await client.query("UPDATE recruitment_opportunities SET status = 'Completed', responded_at = COALESCE(responded_at, NOW()) WHERE id = $1", [o.id]);
+    const hired = Number((await client.query("SELECT COUNT(*) FROM recruitment_opportunities WHERE request_id = $1 AND status = 'Completed'", [o.request_id])).rows[0].count);
+    const requestStatus = hired >= o.candidates_needed ? "Recruitment Completed" : "Recruitment In Progress";
+    await client.query("UPDATE recruitment_requests SET status = $2, updated_at = NOW() WHERE id = $1 AND status IN ('Recruitment In Progress','Recruitment Completed')", [o.request_id, requestStatus]);
+    await notifyUser(o.student_id, {
+      type: "recruitment_hired",
+      title: `You've been hired — ${o.job_position}`,
+      body: `${o.company} selected you for ${o.job_position}. Open the opportunity to see the details and message them to get started.`,
+      meta: { opportunityId: o.id, requestId: o.request_id },
+    }, client);
+    return { status: "Completed", requestStatus };
+  });
+  res.json(result);
 });
 
 // ── Student opportunities ────────────────────────────────────────────────

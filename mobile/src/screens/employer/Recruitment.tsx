@@ -76,6 +76,11 @@ export function RecruitmentDetail({ route, navigation }: Props<"RecruitmentDetai
   const cancellable = ["Pending Review", "Under Review", "Approved - Payment Required", "Payment Failed"].includes(r.status);
   const message = async (id: string, name: string) => { try { const c = await api.startConversation(id); navigation.navigate("Chat", { conversationId: c.id, title: name }); } catch (e) { notify("Couldn't open chat", (e as Error).message); } };
   const cancel = () => confirm("Cancel this request?", "You won't be charged.", async () => { try { await api.cancelRecruitmentRequest(r.id); void reload(); } catch (e) { notify("Couldn't cancel", (e as Error).message); } }, "Cancel request", true);
+  const contact = async (opportunityId: string) => { try { await api.contactCandidate(r.id, opportunityId); void reload(); } catch (e) { notify("Couldn't update", (e as Error).message); } };
+  const hire = (opportunityId: string, name: string) => confirm(`Hire ${name}?`, "They'll be notified that they were selected for this position.", async () => {
+    try { await api.hireCandidate(r.id, opportunityId); void reload(); } catch (e) { notify("Couldn't hire", (e as Error).message); }
+  }, "Hire", false);
+  const hired = candidates.filter((cd) => cd.status === "Completed").length;
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing} footer={payable ? <Button title={`Pay ${peso(r.commissionAmount)}`} icon="card-outline" onPress={() => navigation.navigate("Checkout", { purpose: "recruitment", recruitmentRequestId: r.id, label: r.jobPosition, amount: r.commissionAmount })} /> : undefined}>
@@ -96,12 +101,17 @@ export function RecruitmentDetail({ route, navigation }: Props<"RecruitmentDetai
       </Card>
       {["Recruitment In Progress", "Recruitment Completed"].includes(r.status) ? (<>
         <T v="h3">Interested candidates ({candidates.length})</T>
+        <T v="muted">{hired} of {r.candidatesNeeded} position{r.candidatesNeeded > 1 ? "s" : ""} filled</T>
         {candidates.length === 0 ? <T v="muted">No students have responded yet. {r.matched ? `${r.matched} students were matched.` : ""}</T> : null}
         {candidates.map((cd) => (
           <Card key={cd.opportunityId}>
-            <Row><Avatar uri={cd.student.photoUrl} name={cd.student.fullName} /><View style={{ flex: 1 }}><T v="h3">{cd.student.fullName}</T><T v="muted">{cd.student.course} • {cd.matchScore}% match</T></View></Row>
+            <Row><Avatar uri={cd.student.photoUrl} name={cd.student.fullName} /><View style={{ flex: 1 }}><T v="h3">{cd.student.fullName}</T><T v="muted">{cd.student.course} • {cd.matchScore}% match</T></View><Badge label={cd.status === "Completed" ? "Hired" : cd.status === "Employer Contacted" ? "Contacted" : "Interested"} tone={cd.status === "Completed" ? "green" : cd.status === "Employer Contacted" ? "blue" : "gold"} /></Row>
             <T v="small">Skills: {cd.student.skills.join(", ")}</T>
-            <Button small variant="soft" icon="chatbubble-outline" title="Message" onPress={() => message(cd.student.id, cd.student.fullName)} />
+            <Row style={{ flexWrap: "wrap" }}>
+              <Button small variant="soft" icon="chatbubble-outline" title="Message" onPress={() => message(cd.student.id, cd.student.fullName)} />
+              {cd.status === "Interested" ? <Button small variant="soft" icon="checkmark-outline" title="Mark contacted" onPress={() => contact(cd.opportunityId)} /> : null}
+              {cd.status !== "Completed" ? <Button small icon="checkmark-done-outline" title="Hire" onPress={() => hire(cd.opportunityId, cd.student.fullName)} /> : null}
+            </Row>
           </Card>
         ))}
       </>) : null}

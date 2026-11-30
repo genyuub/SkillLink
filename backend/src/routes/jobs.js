@@ -2,6 +2,7 @@ import { Router } from "express";
 import { config } from "../config.js";
 import { query } from "../db.js";
 import { HttpError, authenticate, loadUser, numOrNull, requireRole, str, strList, toCertification, toDocument, toJob } from "../lib.js";
+import { notifyUser } from "../notifications.js";
 
 const router = Router();
 const JOB_TYPES = ["Full-time", "Part-time", "Internship", "Freelance", "Contract"];
@@ -234,10 +235,22 @@ router.patch("/employer/applications/:id", authenticate, requireRole("employer")
   const status = req.body?.status;
   if (!APP_STATUSES.includes(status)) throw new HttpError(400, "Invalid status.");
   const r = await query(
-    `UPDATE applications a SET status = $3, updated_at = NOW() FROM jobs j WHERE a.id = $1 AND j.id = a.job_id AND j.employer_id = $2 RETURNING a.id, a.status`,
+    `WITH previous AS (SELECT id, status FROM applications WHERE id = $1)
+     UPDATE applications a SET status = $3, updated_at = NOW() FROM jobs j, previous p
+     WHERE a.id = $1 AND p.id = a.id AND j.id = a.job_id AND j.employer_id = $2
+     RETURNING a.id, a.status, a.student_id, a.job_id, p.status AS previous_status, j.title, j.company`,
     [req.params.id, req.auth.sub, status]);
-  if (!r.rows[0]) throw new HttpError(404, "Application not found.");
-  res.json({ id: r.rows[0].id, status: r.rows[0].status });
+  const row = r.rows[0];
+  if (!row) throw new HttpError(404, "Application not found.");
+  if (row.previous_status !== row.status) {
+    await notifyUser(row.student_id, {
+      type: "application_status",
+      title: `Application update — ${row.title}`,
+      body: `${row.company} moved your application to "${row.status}".`,
+      meta: { applicationId: row.id, jobId: row.job_id, status: row.status, jobTitle: row.title, company: row.company },
+    });
+  }
+  res.json({ id: row.id, status: row.status });
 });
 
 export default router;

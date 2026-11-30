@@ -11,6 +11,7 @@ import adminRoutes from "./routes/admin.js";
 import authRoutes from "./routes/auth.js";
 import jobRoutes from "./routes/jobs.js";
 import messageRoutes from "./routes/messages.js";
+import notificationRoutes from "./routes/notifications.js";
 import paymentRoutes, { webhookRouter } from "./routes/payments.js";
 import profileRoutes, { publicRouter } from "./routes/profile.js";
 import recruitmentRoutes from "./routes/recruitment.js";
@@ -94,6 +95,7 @@ app.use("/api", roadmapQuizRoutes);
 app.use("/api", publicVerifyRouter);
 app.use("/api", jobRoutes);
 app.use("/api", messageRoutes);
+app.use("/api", notificationRoutes);
 app.use("/api", recruitmentRoutes);
 app.use("/api", paymentRoutes);
 

@@ -260,6 +260,16 @@ export interface Opportunity {
   requirements: string;
 }
 
+export interface AppNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  meta: { applicationId?: string; jobId?: string; status?: string; opportunityId?: string; requestId?: string };
+  read: boolean;
+  createdAt: string;
+}
+
 export type PaymentMethod = "gcash" | "maya" | "card" | "online_banking";
 export type PaymentStatus = "Pending" | "Processing" | "Paid" | "Failed" | "Cancelled" | "Refund Requested" | "Refund Processing" | "Refunded";
 

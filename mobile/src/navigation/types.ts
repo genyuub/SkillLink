@@ -26,7 +26,7 @@ export type AppParams = {
   Checkout: { purpose: "recruitment"; recruitmentRequestId: string; label: string; amount: number } | { purpose: "featured"; jobId: string; days: number; label: string; amount: number };
   PaymentHistory: undefined; PaymentReceipt: { id: string }; FeaturedUpgrade: { jobId: string };
   // shared
-  Chat: { conversationId: string; title: string }; Settings: undefined; GiveFeedback: undefined;
+  Chat: { conversationId: string; title: string }; Settings: undefined; GiveFeedback: undefined; Notifications: undefined;
 };
 
 export type Nav = NativeStackNavigationProp<AppParams>;

@@ -42,6 +42,7 @@ import Messages from "@/screens/shared/Messages";
 import Chat from "@/screens/shared/Chat";
 import Settings from "@/screens/shared/Settings";
 import GiveFeedback from "@/screens/shared/GiveFeedback";
+import Notifications from "@/screens/shared/Notifications";
 import Dashboard from "@/screens/employer/Dashboard";
 import JobPosts from "@/screens/employer/JobPosts";
 import JobForm from "@/screens/employer/JobForm";
@@ -147,6 +148,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Chat" component={Chat} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="Settings" component={Settings} />
           <Stack.Screen name="GiveFeedback" component={GiveFeedback} options={{ title: "Give feedback" }} />
+          <Stack.Screen name="Notifications" component={Notifications} options={{ title: "Notifications" }} />
         </Stack.Navigator>
       ) : (
         <Stack.Navigator key="employer" screenOptions={stackOpts}>
@@ -167,6 +169,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Chat" component={Chat} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="Settings" component={Settings} />
           <Stack.Screen name="GiveFeedback" component={GiveFeedback} options={{ title: "Give feedback" }} />
+          <Stack.Screen name="Notifications" component={Notifications} options={{ title: "Notifications" }} />
         </Stack.Navigator>
       )}
     </NavigationContainer>

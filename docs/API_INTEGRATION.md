@@ -44,11 +44,12 @@ mobile/src/api/
     jobsApi.ts          student feed/save + employer job CRUD/dashboard
     applicationsApi.ts  apply/withdraw + employer applicants/decisions
     messagesApi.ts      conversations/messages
+    notificationsApi.ts in-app notifications (list + mark read)
     recruitmentApi.ts   recruitment requests/opportunities
     paymentsApi.ts      checkout/cancel/history/refund
   index.ts         `api = { ...every service }` — screens keep using `import { api } from "@/api"`
 ```
-There is no `notificationsApi.ts`: the backend has no notification routes, and none were invented.
+Notifications are in-app only (no push): `GET /api/notifications`, `POST /api/notifications/:id/read`, `POST /api/notifications/read-all`.
 
 ### Adding an endpoint
 1. Add the Express route in `backend/src/routes/<area>.js` (use `authenticate`, `requireRole`, validate input with `str/strList/normalizeUrl`).
@@ -79,7 +80,8 @@ Error shape for every failure: `{ "message": "...", "code"?: "..." }`.
 | Applications | `POST jobs/:id/apply`, `GET applications`, `DELETE applications/:id` | student |
 | Employer | `GET employer/dashboard`, `GET/POST employer/jobs`, `GET/PUT/DELETE employer/jobs/:id`, `PATCH employer/jobs/:id/status`, `GET employer/jobs/:id/applications`, `GET/PATCH employer/applications/:id` | employer (publishing needs verification) |
 | Messages | `GET/POST conversations`, `GET/POST conversations/:id/messages` | token + relationship rule |
-| Recruitment | `GET recruitment/fee`, `GET/POST recruitment/requests`, `GET recruitment/requests/:id`, `POST …/cancel`, `GET recruitment/opportunities[/:id]`, `POST recruitment/opportunities/:id/respond` | employer / student |
+| Notifications | `GET notifications`, `POST notifications/:id/read`, `POST notifications/read-all` | token |
+| Recruitment | `GET recruitment/fee`, `GET/POST recruitment/requests`, `GET recruitment/requests/:id`, `POST …/cancel`, `POST …/candidates/:opportunityId/contact|hire`, `GET recruitment/opportunities[/:id]`, `POST recruitment/opportunities/:id/respond` | employer / student |
 | Payments | `POST payments/checkout`, `GET payments`, `GET payments/:id`, `POST payments/:id/cancel`, `POST payments/:id/refund`; `POST payments/webhook` (provider only, signature-verified) | employer |
 | Admin (not in the app) | `GET admin/employers`, `…/documents/:id/link`, `POST admin/employers/:userId/verify`, `GET admin/recruitment-requests`, `POST …/:id/decision`, `POST admin/payments/:id/refund-complete` — header `x-admin-key`. Or use `npm run admin` | admin key |
 

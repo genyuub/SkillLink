@@ -39,11 +39,13 @@ export function OpportunityDetail({ route, navigation }: Props<"OpportunityDetai
   const message = async () => {
     try { const r = await api.startConversation(o.employerId); navigation.navigate("Chat", { conversationId: r.id, title: o.company }); } catch (e) { notify("Couldn't open chat", (e as Error).message); }
   };
+  const hired = o.status === "Completed";
+  const canMessage = ["Interested", "Employer Contacted", "Completed"].includes(o.status);
   const rows: [string, string][] = [["Work type", o.workType], ["Commitment", o.estimatedCommitment], ["Availability", o.availability], ["Experience", o.experienceLevel], ["Setup", o.projectType], ["Preferred course", o.preferredCourse], ["Year level", o.preferredYearLevel]];
 
   return (
     <Screen footer={
-      o.status === "Interested" ? <Button title="Message employer" icon="chatbubble-outline" onPress={message} /> :
+      canMessage ? <Button title="Message employer" icon="chatbubble-outline" onPress={message} /> :
       o.status === "Not Interested" ? <Button title="Change my mind — I'm interested" variant="outline" onPress={() => respond("Interested")} loading={busy} /> :
       <><Button title="I'm interested" onPress={() => respond("Interested")} loading={busy} /><Button title="Not interested" variant="ghost" onPress={() => respond("Not Interested")} /></>
     }>
@@ -54,7 +56,8 @@ export function OpportunityDetail({ route, navigation }: Props<"OpportunityDetai
       <T v="h3">Required skills</T><T v="body">{o.requiredSkills.join(", ")}</T>
       <T v="h3">Why you matched</T><T v="body">Skills: {o.matchedSkills.join(", ")}{o.signals.length ? `\nSignals: ${o.signals.join(", ")}` : ""}</T>
       {o.requirements ? <><T v="h3">Details</T><T v="body">{o.requirements}</T></> : null}
-      <Banner>Choosing "I'm interested" lets this employer view your profile and message you.</Banner>
+      {hired ? <Banner tone="success">You were selected for this position. Message {o.company} to get started.</Banner> : null}
+      {!canMessage && !hired ? <Banner>Choosing "I'm interested" lets this employer view your profile and message you.</Banner> : null}
     </Screen>
   );
 }

@@ -2,7 +2,9 @@ import { useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { View } from "react-native";
 import { Avatar, Badge, Banner, Button, MenuGroup, MenuItem, Screen, T, TabHeader } from "@/components/ui";
+import { api } from "@/api";
 import { useAuth } from "@/context/AuthContext";
+import { useFetch } from "@/hooks/useFetch";
 import type { Nav } from "@/navigation/types";
 import { BRAND_GRADIENT, useTheme } from "@/theme";
 import { confirm } from "@/utils";
@@ -12,6 +14,7 @@ export default function EmployerProfile() {
   const { user, signOut } = useAuth();
   const { c } = useTheme();
   const u = user!;
+  const notifs = useFetch(() => api.notifications());
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TabHeader title="Company profile" />
@@ -41,6 +44,7 @@ export default function EmployerProfile() {
           <MenuItem icon="shield-checkmark-outline" label="Verification" value={u.verificationStatus} onPress={() => nav.navigate("Verification")} />
         </MenuGroup>
         <MenuGroup>
+          <MenuItem icon="notifications-outline" label="Notifications" badge={notifs.data?.unread} onPress={() => nav.navigate("Notifications")} />
           <MenuItem icon="chatbox-ellipses-outline" label="Give feedback" onPress={() => nav.navigate("GiveFeedback")} />
           <MenuItem icon="settings-outline" label="Settings" onPress={() => nav.navigate("Settings")} />
           <MenuItem icon="log-out-outline" label="Log out" danger onPress={() => confirm("Log out?", "You'll need to sign in again.", signOut, "Log out", true)} />
